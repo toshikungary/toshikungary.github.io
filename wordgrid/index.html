@@ -1,1 +1,110 @@
-
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wordgrid</title>
+<meta name="claude:search" content="Wordgrid is a five-letter word guessing game like Wordle. You get six tries; tiles turn teal for the right letter in the right place and coral for a right letter in the wrong place. Includes an on-screen keyboard, win and loss messages, a share button and a saved win streak.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef2f6;--fg:#10202f;--tile:#fff;--line:#b9c5d2;--absent:#9aa8b7;--key:#d3dce6;--hit:#16a085;--near:#e8663a;--ink:#fff;color-scheme:light;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1e2e;--fg:#e9eff5;--tile:#16293b;--line:#2c4258;--absent:#34465a;--key:#2a3f54;--hit:#2ec4a6;--near:#ff8a5c;--ink:#0f1e2e;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1e2e;--fg:#e9eff5;--tile:#16293b;--line:#2c4258;--absent:#34465a;--key:#2a3f54;--hit:#2ec4a6;--near:#ff8a5c;--ink:#0f1e2e;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--fg);font-family:"Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;flex-direction:column;align-items:center}
+header{width:100%;max-width:440px;display:flex;justify-content:space-between;align-items:baseline;padding:16px 16px 8px}
+h1{margin:0;font-size:1.9rem;font-weight:800;letter-spacing:-.03em}
+#streak{font-size:.9rem;opacity:.75}
+#msg{height:28px;font-weight:700;margin:4px 0;text-align:center}
+#board{display:grid;grid-template-rows:repeat(6,1fr);gap:6px;width:min(330px,86vw);margin:4px 0 14px}
+.row{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.t{aspect-ratio:1;border:2px solid var(--line);background:var(--tile);display:grid;place-items:center;font-size:clamp(1.5rem,8vw,2rem);font-weight:800;text-transform:uppercase;border-radius:6px;transition:transform .1s}
+.t.f{border-color:var(--fg);transform:scale(1.06)}
+.t.hit,.t.near,.t.miss{color:var(--ink);border-color:transparent}
+.t.hit{background:var(--hit)}.t.near{background:var(--near)}.t.miss{background:var(--absent);color:#fff}
+.t.flip{animation:flip .5s both}
+@keyframes flip{0%{transform:rotateX(0)}50%{transform:rotateX(90deg)}100%{transform:rotateX(0)}}
+.row.shake{animation:shake .4s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+#kb{width:min(480px,100%);padding:0 6px 12px;display:flex;flex-direction:column;gap:6px}
+.kr{display:flex;gap:5px;justify-content:center}
+.k{flex:1;max-width:44px;height:52px;border:0;border-radius:6px;background:var(--key);color:var(--fg);font:700 .95rem inherit;font-family:inherit;text-transform:uppercase;cursor:pointer;padding:0}
+.k.w{max-width:66px;font-size:.75rem}
+.k:focus-visible,.btn:focus-visible{outline:3px solid var(--near);outline-offset:2px}
+.k.hit{background:var(--hit);color:var(--ink)}.k.near{background:var(--near);color:var(--ink)}.k.miss{background:var(--absent);color:#fff;opacity:.6}
+#end{display:none;gap:8px;margin:6px 0 12px}
+#end.on{display:flex}
+.btn{font:700 .95rem inherit;font-family:inherit;padding:10px 18px;border-radius:6px;border:2px solid var(--fg);background:var(--fg);color:var(--bg);cursor:pointer}
+.btn.alt{background:transparent;color:var(--fg)}
+@media(prefers-reduced-motion:reduce){.t.flip,.row.shake{animation:none}}
+</style>
+</head>
+<body>
+<header><h1>Wordgrid</h1><div id="streak"></div></header>
+<div id="msg" role="status" aria-live="polite"></div>
+<div id="board" aria-label="Guess board"></div>
+<div id="end"><button class="btn" id="again">Play again</button><button class="btn alt" id="share">Copy result</button></div>
+<div id="kb"></div>
+<script>
+const WORDS="about above actor adult after again agent agree ahead alarm album alert alike alive allow alone along alter among anger angle angry apple apply arena argue arise armor array aside asset audio avoid awake award aware badge baker basic beach began begin being below bench birth black blade blame blank blast blaze blend bless blind block blood bloom board boast bonus boost booth brain brake brand brave bread break brick bride brief bring broad brown brush build bunch burst cabin cable candy carry catch cause chain chair chalk charm chart chase cheap check cheek cheer chess chest chief child chill choir civil claim class clean clear clerk click cliff climb clock close cloth cloud coach coast color couch could count court cover crack craft crane crash crazy cream crest crime crisp cross crowd crown curve cycle daily dance death delay depth dirty doubt dozen draft drain drama dream dress drift drink drive eager early earth eight elbow elite empty enjoy enter equal error event every exact exist extra faith false fancy fault feast fence fever fiber field fifth fight final first flame flash fleet float flock flood floor flour fluid focus force forth forum frame fresh front frost fruit giant glass globe glory grace grade grain grand grant grape grass great green greet grief group guard guess guest guide habit happy harsh heart heavy hedge hobby honey honor horse hotel house human humor ideal image index inner input irony issue ivory jelly jewel joint judge juice knife knock label labor large laser later laugh layer learn lease least leave legal lemon level light limit linen lodge logic loose lucky lunch magic major maple march match maybe mayor media melon mercy merit metal meter might minor minus mixed model money month moral motor mount mouse mouth movie music nerve never newly night noble noise north novel nurse ocean offer often olive onion opera orbit order other ought outer owner paint panel paper party pasta patch pause peace pearl phase phone photo piano piece pilot pitch pixel pizza place plain plane plant plate plaza point polar porch pound power press price pride prime print prior prize proof proud prove pulse punch quail queen quest quick quiet quote radar radio raise rally ranch range rapid ratio reach react ready realm rebel refer relax reply rider ridge rifle right rigid risky rival river roast robin robot rocky rough round route royal rural salad sauce scale scene scope score scout sense serve seven shade shake shape share sharp sheep sheet shelf shell shift shine shirt shock shore short shown sight sigma silly since sixth skill sleep slice slide small smart smile smoke snack snake solar solid solve sorry sound south space spare spark speak speed spell spend spice spike spine split spoon sport spray squad stack staff stage stair stake stamp stand stare start state steak steam steel steep steer stick still stock stone store storm story stove strap straw strip stuff style sugar suite sunny super sweet swept swift swing sword table taste teach tenth thank theme there thick thing think third those three throw thumb tiger tight timer tired title toast today token tooth topic total touch tough tower trace track trade trail train trait treat trend trial tribe trick troop truck truly trunk trust truth twice uncle under union unity until upper upset urban usage usual valid value vapor vault venue verse video vigor vinyl viral visit vital vivid vocal voice voter wagon waste watch water weary weave wedge weigh wheat wheel where which while white whole whose widow width witch woman world worry worth would wound wrist write wrong yacht young youth zebra".split(" ");
+const KB=["qwertyuiop","asdfghjkl","+zxcvbnm-"];
+const $=id=>document.getElementById(id);
+let ans,rows,cur,over,busy,keys;
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+function streakTxt(){const s=+store.get("wg-streak")||0;$("streak").textContent=s?`Streak: ${s}`:"";}
+function build(){
+  $("board").innerHTML="";
+  for(let r=0;r<6;r++){const d=document.createElement("div");d.className="row";for(let c=0;c<5;c++){const t=document.createElement("div");t.className="t";d.appendChild(t)}$("board").appendChild(d)}
+  $("kb").innerHTML="";
+  KB.forEach(l=>{const d=document.createElement("div");d.className="kr";[...l].forEach(ch=>{const b=document.createElement("button");b.className="k";b.type="button";
+    if(ch=="+"){b.textContent="Enter";b.classList.add("w");b.dataset.k="Enter"}
+    else if(ch=="-"){b.textContent="Del";b.classList.add("w");b.dataset.k="Backspace";b.setAttribute("aria-label","Delete")}
+    else{b.textContent=ch;b.dataset.k=ch}
+    b.onclick=()=>press(b.dataset.k);d.appendChild(b)});$("kb").appendChild(d)});
+}
+function start(){ans=WORDS[Math.floor(Math.random()*WORDS.length)];rows=[];cur="";over=false;busy=false;keys={};build();$("msg").textContent="";$("end").classList.remove("on");streakTxt();}
+function tiles(i){return $("board").children[i].children}
+function draw(){const t=tiles(rows.length);for(let c=0;c<5;c++){t[c].textContent=cur[c]||"";t[c].classList.toggle("f",!!cur[c])}}
+function score(g){const res=Array(5).fill("miss"),left={};
+  for(let i=0;i<5;i++){if(g[i]==ans[i])res[i]="hit";else left[ans[i]]=(left[ans[i]]||0)+1}
+  for(let i=0;i<5;i++){if(res[i]=="miss"&&left[g[i]]>0){res[i]="near";left[g[i]]--}}
+  return res}
+function say(m){$("msg").textContent=m}
+function press(k){
+  if(over||busy)return;
+  if(k=="Enter"){
+    if(cur.length<5){const r=$("board").children[rows.length];r.classList.remove("shake");void r.offsetWidth;r.classList.add("shake");say("Not enough letters");return}
+    submit();
+  }else if(k=="Backspace"){cur=cur.slice(0,-1);say("");draw()}
+  else if(/^[a-z]$/.test(k)&&cur.length<5){cur+=k;draw()}
+}
+function submit(){
+  const g=cur,res=score(g),i=rows.length,t=tiles(i);busy=true;say("");
+  const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  for(let c=0;c<5;c++){setTimeout(()=>{t[c].classList.remove("f");t[c].classList.add("flip");setTimeout(()=>t[c].classList.add(res[c]),reduce?0:250)},reduce?0:c*250)}
+  setTimeout(()=>{
+    const rank={miss:1,near:2,hit:3};
+    for(let c=0;c<5;c++){const p=keys[g[c]];if(!p||rank[res[c]]>rank[p])keys[g[c]]=res[c]}
+    document.querySelectorAll(".k").forEach(b=>{const s=keys[b.dataset.k];if(s){b.className="k"+(b.classList.contains("w")?" w":"")+" "+s}});
+    rows.push({g,res});cur="";busy=false;
+    if(g==ans){over=true;say(["Genius!","Magnificent!","Impressive!","Splendid!","Great!","Phew!"][i]);const s=(+store.get("wg-streak")||0)+1;store.set("wg-streak",s);streakTxt();$("end").classList.add("on")}
+    else if(rows.length==6){over=true;say("The word was "+ans.toUpperCase());store.set("wg-streak",0);streakTxt();$("end").classList.add("on")}
+  },reduce?50:5*250+300);
+}
+document.addEventListener("keydown",e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;
+  if(e.target.tagName=="BUTTON"&&(e.key=="Enter"||e.key==" "))return;
+  const k=e.key=="Enter"||e.key=="Backspace"?e.key:e.key.toLowerCase();press(k)});
+$("again").onclick=start;
+$("share").onclick=async()=>{
+  const em={hit:"🟩",near:"🟧",miss:"⬛"};
+  const txt=`Wordgrid ${over&&rows.at(-1).g==ans?rows.length:"X"}/6\n`+rows.map(r=>r.res.map(x=>em[x]).join("")).join("\n");
+  try{await navigator.clipboard.writeText(txt);say("Result copied")}catch(e){say("Copy isn't available here")}
+};
+start();
+</script>
+</body>
+</html>
