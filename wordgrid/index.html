@@ -26,8 +26,13 @@ html{height:100dvh}body{height:100%}
 html{scroll-padding-top:env(safe-area-inset-top,0px);background:var(--bg)}
 body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:var(--bg);color:var(--fg);font-family:"Bricolage Grotesque",system-ui,-apple-system,"SF Pro Text","Segoe UI",sans-serif;display:flex;flex-direction:column;align-items:center;-webkit-user-select:none;user-select:none;touch-action:manipulation}
 header{width:100%;max-width:500px;height:52px;display:flex;justify-content:space-between;align-items:center;padding:0 16px;border-bottom:1px solid var(--line);flex:none}
-h1{margin:0;font-size:1.6rem;font-weight:800;letter-spacing:-.03em}
-#streak{font-size:.95rem;font-weight:500;opacity:.7}
+h1{flex:1;margin:0;font-size:1.6rem;font-weight:800;letter-spacing:-.03em}
+#streak{margin-right:14px;font-size:.95rem;font-weight:500;opacity:.7}
+#dots{display:flex;gap:7px}
+.d{width:12px;height:12px;border-radius:50%;border:2px solid var(--line);background:transparent;transition:background .3s,border-color .3s}
+.d.on{background:var(--hit);border-color:var(--hit)}
+.d.pop{animation:pop .45s}
+@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.7)}100%{transform:scale(1)}}
 #msg{height:32px;line-height:32px;font-weight:700;text-align:center;flex:none}
 #stage{flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center}
 #board{--s:min(calc((100vw - 56px)/5),calc((100dvh - 400px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))/6),68px);display:grid;gap:6px}
@@ -52,11 +57,11 @@ h1{margin:0;font-size:1.6rem;font-weight:800;letter-spacing:-.03em}
 .k.hit{background:var(--hit);color:#fff}.k.near{background:var(--near);color:#fff}.k.miss{background:var(--absent);color:#fff}
 .btn{font:700 1rem inherit;font-family:inherit;min-height:44px;padding:0 20px;border-radius:22px;border:2px solid var(--fg);background:var(--fg);color:var(--bg);cursor:pointer}
 .btn.alt{background:transparent;color:var(--fg)}
-@media(prefers-reduced-motion:reduce){.t.flip,.row.shake{animation:none}}
+@media(prefers-reduced-motion:reduce){.t.flip,.row.shake,.d.pop{animation:none}}
 </style>
 </head>
 <body>
-<header><h1>Wordgrid</h1><div id="streak"></div></header>
+<header><h1>Wordgrid</h1><div id="streak"></div><div id="dots" role="img" aria-label="Games played today"></div></header>
 <div id="msg" role="status" aria-live="polite"></div>
 <div id="stage"><div id="board" aria-label="Guess board"></div></div>
 <div id="end"><button class="btn" id="again">Play again</button><button class="btn alt" id="share">Copy result</button></div>
@@ -68,6 +73,16 @@ const KB=["qwertyuiop"," asdfghjkl ","+zxcvbnm-"];
 const $=id=>document.getElementById(id);
 let ans,rows,cur,over,busy,keys;
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+function today(){const n=new Date();return n.getFullYear()+"-"+(n.getMonth()+1)+"-"+n.getDate()}
+function playedToday(){try{const o=JSON.parse(store.get("wg-played")||"{}");return o.d===today()?(+o.n||0):0}catch(e){return 0}}
+function dotsRender(pop){
+  const n=Math.min(playedToday(),5),box=$("dots");
+  if(!box.children.length)for(let i=0;i<5;i++){const d=document.createElement("span");d.className="d";box.appendChild(d)}
+  [...box.children].forEach((d,i)=>{d.classList.remove("pop");d.classList.toggle("on",i<n)});
+  box.setAttribute("aria-label","Games played today: "+playedToday());
+  if(pop&&n>0&&playedToday()<=5){const d=box.children[n-1];void d.offsetWidth;d.classList.add("pop")}
+}
+function bump(){store.set("wg-played",JSON.stringify({d:today(),n:playedToday()+1}));dotsRender(true)}
 function streakTxt(){const s=+store.get("wg-streak")||0;$("streak").textContent=s?`Streak: ${s}`:"";}
 function build(){
   $("board").innerHTML="";
@@ -79,7 +94,7 @@ function build(){
     else{b.textContent=ch;b.dataset.k=ch}
     b.onclick=()=>press(b.dataset.k);d.appendChild(b)});$("kb").appendChild(d)});
 }
-function start(){ans=ANSWERS[Math.floor(Math.random()*ANSWERS.length)];rows=[];cur="";over=false;busy=false;keys={};build();$("msg").textContent="";$("end").classList.remove("on");streakTxt();}
+function start(){ans=ANSWERS[Math.floor(Math.random()*ANSWERS.length)];rows=[];cur="";over=false;busy=false;keys={};build();$("msg").textContent="";$("end").classList.remove("on");streakTxt();dotsRender(false);}
 function tiles(i){return $("board").children[i].children}
 function draw(){const t=tiles(rows.length);for(let c=0;c<5;c++){t[c].textContent=cur[c]||"";t[c].classList.toggle("f",!!cur[c])}}
 function score(g){const res=Array(5).fill("miss"),left={};
@@ -107,6 +122,7 @@ function submit(){
     rows.push({g,res});cur="";busy=false;
     if(g==ans){over=true;say(["Genius!","Magnificent!","Impressive!","Splendid!","Great!","Phew!"][i]);const s=(+store.get("wg-streak")||0)+1;store.set("wg-streak",s);streakTxt();$("end").classList.add("on")}
     else if(rows.length==6){over=true;say("The word was "+ans.toUpperCase());store.set("wg-streak",0);streakTxt();$("end").classList.add("on")}
+    if(over)bump();
   },reduce?50:5*250+300);
 }
 document.addEventListener("keydown",e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;
